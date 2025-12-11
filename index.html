@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="tl" class="h-full">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Site Rate Calculator</title>
+  <script src="/_sdk/element_sdk.js"></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body {
+      box-sizing: border-box;
+    }
+  </style>
+  <style>@view-transition { navigation: auto; }</style>
+  <script src="/_sdk/data_sdk.js" type="text/javascript"></script>
+ </head>
+ <body class="h-full">
+  <div id="app" class="w-full h-full p-6" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+   <div class="max-w-4xl mx-auto">
+    <h1 id="app-title" class="text-4xl font-bold text-white text-center mb-8">Site Rate Calculator</h1>
+    <div class="bg-white rounded-2xl shadow-2xl p-6 mb-6">
+     <div id="buttons-grid" class="grid grid-cols-2 md:grid-cols-3 gap-4 mb-6"><!-- Buttons will be generated here -->
+     </div>
+     <div class="border-t-2 border-gray-200 pt-6 mt-6">
+      <h2 id="summary-label" class="text-2xl font-bold text-gray-800 mb-4">Summary</h2>
+      <div id="summary-list" class="space-y-2 mb-4">
+       <p class="text-gray-500 italic">Wala pang napiling site</p>
+      </div>
+      <div class="border-t-2 border-purple-200 pt-4 mt-4">
+       <div class="flex justify-between items-center"><span class="text-xl font-bold text-gray-800">TOTAL:</span> <span id="total-amount" class="text-3xl font-bold text-purple-600">₱0</span>
+       </div>
+      </div><button id="reset-btn" class="w-full mt-4 bg-red-500 hover:bg-red-600 text-white font-bold py-3 px-6 rounded-lg transition-colors duration-200"> Reset All </button>
+     </div>
+    </div>
+   </div>
+  </div>
+  <script>
+    const defaultConfig = {
+      app_title: "Site Rate Calculator",
+      summary_label: "Summary",
+      primary_color: "#667eea",
+      secondary_color: "#ffffff",
+      text_color: "#1f2937",
+      button_color: "#8b5cf6",
+      accent_color: "#ef4444"
+    };
+
+    const sites = [
+      { name: "BGC/TAGUIG", rate: 1600 },
+      { name: "ARCA SOUTH/FTI", rate: 1600 },
+      { name: "PASIG", rate: 1700 },
+      { name: "MAKATI", rate: 1700 },
+      { name: "PASA", rate: 1700 },
+      { name: "ASEANA/PQ", rate: 1900 },
+      { name: "MANILA", rate: 2000 },
+      { name: "MANDALUYONG", rate: 1900 },
+      { name: "QC/FAIRVIEW", rate: 2000 },
+      { name: "ALABANG", rate: 2000 },
+      { name: "CAVITE", rate: 2300 },
+      { name: "NUVALI", rate: 2300 }
+    ];
+
+    let siteCounts = {};
+
+    function formatCurrency(amount) {
+      return new Intl.NumberFormat('en-PH', {
+        style: 'currency',
+        currency: 'PHP',
+        minimumFractionDigits: 0
+      }).format(amount);
+    }
+
+    function updateSummary() {
+      const summaryList = document.getElementById('summary-list');
+      const totalAmount = document.getElementById('total-amount');
+      
+      const entries = Object.entries(siteCounts).filter(([_, count]) => count > 0);
+      
+      if (entries.length === 0) {
+        summaryList.innerHTML = '<p class="text-gray-500 italic">Wala pang napiling site</p>';
+        totalAmount.textContent = '₱0';
+        return;
+      }
+      
+      let total = 0;
+      const summaryHTML = entries.map(([siteName, count]) => {
+        const site = sites.find(s => s.name === siteName);
+        const subtotal = site.rate * count;
+        total += subtotal;
+        return `
+          <div class="flex justify-between items-center bg-gray-50 p-3 rounded-lg">
+            <span class="font-semibold text-gray-700">${siteName} × ${count}</span>
+            <span class="font-bold text-purple-600">${formatCurrency(subtotal)}</span>
+          </div>
+        `;
+      }).join('');
+      
+      summaryList.innerHTML = summaryHTML;
+      totalAmount.textContent = formatCurrency(total);
+    }
+
+    function createButtons() {
+      const buttonsGrid = document.getElementById('buttons-grid');
+      
+      sites.forEach(site => {
+        siteCounts[site.name] = 0;
+        
+        const button = document.createElement('button');
+        button.className = 'bg-purple-600 hover:bg-purple-700 text-white font-bold py-4 px-4 rounded-lg transition-all duration-200 transform hover:scale-105 active:scale-95 shadow-lg';
+        button.innerHTML = `
+          <div class="text-sm mb-1">${site.name}</div>
+          <div class="text-xs opacity-90">${formatCurrency(site.rate)}</div>
+        `;
+        
+        button.addEventListener('click', () => {
+          siteCounts[site.name]++;
+          updateSummary();
+        });
+        
+        buttonsGrid.appendChild(button);
+      });
+    }
+
+    function resetAll() {
+      Object.keys(siteCounts).forEach(key => {
+        siteCounts[key] = 0;
+      });
+      updateSummary();
+    }
+
+    async function onConfigChange(config) {
+      const appElement = document.getElementById('app');
+      const titleElement = document.getElementById('app-title');
+      const summaryLabelElement = document.getElementById('summary-label');
+      const buttons = document.querySelectorAll('#buttons-grid button');
+      const resetBtn = document.getElementById('reset-btn');
+      
+      const primaryColor = config.primary_color || defaultConfig.primary_color;
+      const secondaryColor = config.secondary_color || defaultConfig.secondary_color;
+      const textColor = config.text_color || defaultConfig.text_color;
+      const buttonColor = config.button_color || defaultConfig.button_color;
+      const accentColor = config.accent_color || defaultConfig.accent_color;
+      
+      appElement.style.background = `linear-gradient(135deg, ${primaryColor} 0%, ${buttonColor} 100%)`;
+      titleElement.textContent = config.app_title || defaultConfig.app_title;
+      summaryLabelElement.textContent = config.summary_label || defaultConfig.summary_label;
+      
+      buttons.forEach(button => {
+        button.style.backgroundColor = buttonColor;
+      });
+      
+      resetBtn.style.backgroundColor = accentColor;
+    }
+
+    if (window.elementSdk) {
+      window.elementSdk.init({
+        defaultConfig: defaultConfig,
+        onConfigChange: onConfigChange,
+        mapToCapabilities: (config) => ({
+          recolorables: [
+            {
+              get: () => config.primary_color || defaultConfig.primary_color,
+              set: (value) => {
+                window.elementSdk.config.primary_color = value;
+                window.elementSdk.setConfig({ primary_color: value });
+              }
+            },
+            {
+              get: () => config.secondary_color || defaultConfig.secondary_color,
+              set: (value) => {
+                window.elementSdk.config.secondary_color = value;
+                window.elementSdk.setConfig({ secondary_color: value });
+              }
+            },
+            {
+              get: () => config.text_color || defaultConfig.text_color,
+              set: (value) => {
+                window.elementSdk.config.text_color = value;
+                window.elementSdk.setConfig({ text_color: value });
+              }
+            },
+            {
+              get: () => config.button_color || defaultConfig.button_color,
+              set: (value) => {
+                window.elementSdk.config.button_color = value;
+                window.elementSdk.setConfig({ button_color: value });
+              }
+            },
+            {
+              get: () => config.accent_color || defaultConfig.accent_color,
+              set: (value) => {
+                window.elementSdk.config.accent_color = value;
+                window.elementSdk.setConfig({ accent_color: value });
+              }
+            }
+          ],
+          borderables: [],
+          fontEditable: undefined,
+          fontSizeable: undefined
+        }),
+        mapToEditPanelValues: (config) => new Map([
+          ["app_title", config.app_title || defaultConfig.app_title],
+          ["summary_label", config.summary_label || defaultConfig.summary_label]
+        ])
+      });
+    }
+
+    createButtons();
+    document.getElementById('reset-btn').addEventListener('click', resetAll);
+  </script>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9ac30666c2585783',t:'MTc2NTQzNTU4Ny4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
